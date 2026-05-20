@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Pautado Fonético - Precisión Píxel</title>
+    <style>
+        :root {
+            --primario: #4ba3e3;
+            --primario-oscuro: #2c6e9e;
+            --secundario: #ff823a;
+            --exito: #2ecc71;
+            --error: #e74c3c;
+            --fondo: #f0f9ff;
+            --blanco: #ffffff;
+            --pauta-linea: #ffb6c1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--fondo); color: #333; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+
+        /* --- PANTALLAS --- */
+        .pantalla { display: none; width: 100%; min-height: 100vh; flex-direction: column; align-items: center; padding: 20px; }
+        .pantalla.activa { display: flex; }
+
+        header { width: 100%; max-width: 900px; text-align: center; margin-bottom: 20px; }
+        header h1 { font-size: 2.5rem; color: var(--primario-oscuro); text-shadow: 2px 2px white; margin-bottom: 5px; }
+
+        /* --- MENÚ DE INICIO --- */
+        .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; width: 100%; max-width: 900px; margin-top: 20px; }
+        .card-menu { background: var(--blanco); border-radius: 25px; padding: 30px; text-align: center; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.06); border: 4px solid transparent; transition: all 0.2s; }
+        .card-menu:hover { transform: translateY(-5px); border-color: var(--primario); }
+        .card-menu * { pointer-events: none; }
+        .card-menu i { font-size: 3.5rem; margin-bottom: 15px; display: block; }
+        .card-menu h2 { color: var(--primario-oscuro); margin-bottom: 10px; }
+
+        /* --- PIZARRA --- */
+        .contenedor-principal { width: 100%; max-width: 1000px; background: var(--blanco); border-radius: 30px; padding: 20px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .pizarra-wrapper { position: relative; width: 100%; aspect-ratio: 21 / 9; background: white; border: 5px solid #e2e8f0; border-radius: 20px; overflow: hidden; touch-action: none; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        /* --- CONTROLES --- */
+        .barra-opciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+        .btn { padding: 12px 25px; border: none; border-radius: 15px; font-weight: bold; cursor: pointer; font-size: 1rem; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-primario { background: var(--primario); color: white; }
+        .btn-secundario { background: var(--secundario); color: white; }
+        .btn-pauta { background: #f0f4f8; color: #555; border: 2px solid #cbd5e1; }
+        .btn-pauta.activo { background: var(--primario-oscuro); color: white; }
+        .btn:hover { filter: brightness(1.05); transform: scale(1.02); }
+        
+        .selector-ejercicios { display: flex; gap: 10px; overflow-x: auto; width: 100%; padding: 10px 0; }
+        .item-ejercicio { flex: 0 0 auto; min-width: 65px; height: 65px; padding: 0 15px; background: #f1f5f9; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: bold; cursor: pointer; border: 2px solid #cbd5e1; }
+        .item-ejercicio.activo { background: var(--secundario); color: white; }
+
+        /* --- CUADRO DE MENSAJES --- */
+        #capaFeedback { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; display: none; text-align: center; width: 85%; max-width: 500px; }
+        .mensaje { padding: 2.5rem; border-radius: 30px; font-size: 2.2rem; font-weight: bold; background: white; box-shadow: 0 20px 50px rgba(0,0,0,0.3); border: 6px solid transparent; animation: bounceIn 0.4s ease; }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <section id="vistaInicio" class="pantalla activa">
+        <header>
+            <h1>✏️ El Pautado Fonético</h1>
+            <p>Elige una categoría para practicar el trazo</p>
+        </header>
+        
+        <div class="grid-menu">
+            <div class="card-menu" onclick="abrirActividad('letras')">
+                <i>🔤</i>
+                <h2>Letras Básicas</h2>
+                <p>Vocales y consonantes (L, M, P, T, S)</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('palabras')">
+                <i>📝</i>
+                <h2>Sílabas y Palabras</h2>
+                <p>Traza ma, me, mi, pa, pi y palabras</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('numeros')">
+                <i>🔢</i>
+                <h2>Números</h2>
+                <p>Aprende el trazo del 0 al 9</p>
+            </div>
+            <div class="card-menu" onclick="abrirActividad('formas')">
+                <i>🎨</i>
+                <h2>Formas Libres</h2>
+                <p>Ejercicios de caligrafía y trazo libre</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="vistaActividad" class="pantalla">
+        <header style="position:relative; width:100%;">
+            <button class="btn btn-primario" onclick="irAlInicio()" style="position:absolute; left:0; top:0;">🏠 Menú</button>
+            <h1 id="tituloActividad">Actividad</h1>
+        </header>
+
+        <div class="contenedor-principal">
+            <div id="selectorCaracteres" class="selector-ejercicios"></div>
+
+            <div class="barra-opciones">
+                <button class="btn btn-pauta activo" onclick="cambiarPauta('montessori', this)">Montessori</button>
+                <button class="btn btn-pauta" onclick="cambiarPauta('doble', this)">Doble Línea</button>
+                <button class="btn btn-pauta" onclick="cambiarPauta('cuadricula', this)">Cuadrícula</button>
+            </div>
+
+            <div class="pizarra-wrapper">
+                <canvas id="canvasFondo"></canvas>
+                <canvas id="canvasGuia"></canvas>
+                <canvas id="canvasTrazo"></canvas>
+            </div>
+
+            <div class="barra-opciones">
+                <button class="btn btn-secundario" onclick="borrarLienzo()">🗑️ Limpiar</button>
+                <button class="btn btn-primario" style="background: var(--exito);" onclick="comprobar()">🏁 Terminé</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="capaFeedback"><div id="msgFeedback" class="mensaje"></div></div>
+
+    <script>
+        const actividades = {
+            letras: ['A','E','I','O','U','a','e','i','o','u','L','M','P','T','S'],
+            palabras: ['ma','me','mi','mo','mu','pa','pe','pi','sol','luna'],
+            numeros: ['0','1','2','3','4','5','6','7','8','9'],
+            formas: ['○', '□', '△']
+        };
+
+        let estado = { 
+            modo: 'letras', 
+            valorActual: 'A', 
+            pauta: 'montessori', 
+            dibujando: false,
+            puntosMuestreo: [], // Almacenará los puntos reales basados en la fuente renderizada
+            trazosFuera: 0,
+            trazosTotales: 0
+        };
+
+        const cFondo = document.getElementById('canvasFondo');
+        const cGuia = document.getElementById('canvasGuia');
+        const cTrazo = document.getElementById('canvasTrazo');
+        const ctxF = cFondo.getContext('2d');
+        const ctxG = cGuia.getContext('2d');
+        const ctxT = cTrazo.getContext('2d');
+
+        function abrirActividad(tipo) {
+            estado.modo = tipo;
+            estado.valorActual = actividades[tipo][0];
+            
+            document.getElementById('vistaInicio').classList.remove('activa');
+            document.getElementById('vistaActividad').classList.add('activa');
+            
+            const titulos = {letras: "Letras Mágicas", palabras: "Sílabas y Palabras", numeros: "Números Divertidos", formas: "Formas y Líneas"};
+            document.getElementById('tituloActividad').innerText = titulos[tipo];
+            
+            poblarSelector();
+            setTimeout(ajustarCanvas, 60);
+        }
+
+        function irAlInicio() {
+            document.getElementById('vistaActividad').classList.remove('activa');
+            document.getElementById('vistaInicio').classList.add('activa');
+        }
+
+        function poblarSelector() {
+            const container = document.getElementById('selectorCaracteres');
+            container.innerHTML = '';
+            actividades[estado.modo].forEach(val => {
+                const div = document.createElement('div');
+                div.className = `item-ejercicio ${val === estado.valorActual ? 'activo' : ''}`;
+                div.innerText = val;
+                div.onclick = () => {
+                    estado.valorActual = val;
+                    document.querySelectorAll('.item-ejercicio').forEach(i => i.classList.remove('activo'));
+                    div.classList.add('activo');
+                    borrarLienzo();
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function ajustarCanvas() {
+            const wrapper = cTrazo.parentElement;
+            cFondo.width = cGuia.width = cTrazo.width = wrapper.clientWidth;
+            cFondo.height = cGuia.height = cTrazo.height = wrapper.clientHeight;
+            dibujarEscena();
+        }
+
+        function dibujarEscena() {
+            // 1. Dibujar Fondos y Pautas Escolares
+            ctxF.clearRect(0,0,cFondo.width, cFondo.height);
+            const w = cFondo.width, h = cFondo.height;
+            const lTop = h * 0.22, lMid = h * 0.52, lBase = h * 0.82;
+
+            if (estado.pauta === 'montessori') {
+                ctxF.fillStyle = '#f1f5f9'; ctxF.fillRect(0, lTop, w, lBase - lTop);
+                ctxF.fillStyle = '#e2e8f0'; ctxF.fillRect(0, lTop + (lBase-lTop)*0.25, w, (lBase-lTop)*0.5);
+            } else if (estado.pauta === 'cuadricula') {
+                ctxF.strokeStyle = '#e2e8f0'; ctxF.lineWidth = 1;
+                for(let x=0; x<w; x+=40){ ctxF.beginPath(); ctxF.moveTo(x,0); ctxF.lineTo(x,h); ctxF.stroke(); }
+                for(let y=0; y<h; y+=40){ ctxF.beginPath(); ctxF.moveTo(0,y); ctxF.lineTo(w,y); ctxF.stroke(); }
+            }
+
+            if(estado.pauta !== 'cuadricula') {
+                ctxF.lineWidth = 2; ctxF.strokeStyle = '#ffb6c1';
+                [lTop, lBase].forEach(y => { ctxF.beginPath(); ctxF.moveTo(0,y); ctxF.lineTo(w,y); ctxF.stroke(); });
+                ctxF.strokeStyle = '#a6d5db'; ctxF.setLineDash([12, 10]);
+                ctxF.beginPath(); ctxF.moveTo(0, lMid); ctxF.lineTo(w, lMid); ctxF.stroke(); ctxF.setLineDash([]);
+            }
+
+            // 2. Dibujar la Letra Guía en pantalla
+            ctxG.clearRect(0,0,cGuia.width, cGuia.height);
+            let size = cGuia.height * 0.58;
+            if(estado.valorActual.length > 2) size = cGuia.height * 0.42;
+            
+            ctxG.font = `bold ${size}px "Comic Sans MS", "Arial Rounded MT Bold", sans-serif`;
+            ctxG.textAlign = "center"; 
+            ctxG.textBaseline = "middle";
+            ctxG.strokeStyle = "#cbd5e1"; 
+            ctxG.setLineDash([12, 10]); 
+            ctxG.lineWidth = 6;
+            
+            const posX = cGuia.width / 2;
+            const posY = cGuia.height / 2 + 8;
+            ctxG.strokeText(estado.valorActual, posX, posY);
+            ctxG.setLineDash([]);
+
+            // 3. GENERADOR DE MAPA MATRICIAL LOCAL (Mapea la silueta exacta que ve el niño)
+            estado.puntosMuestreo = [];
+            estado.trazosFuera = 0;
+            estado.trazosTotales = 0;
+
+            // Dibujamos una versión sólida invisible en memoria matemática para extraer sus coordenadas reales
+            const mCanvas = document.createElement('canvas');
+            mCanvas.width = cGuia.width; mCanvas.height = cGuia.height;
+            const mCtx = mCanvas.getContext('2d');
+            mCtx.font = ctxG.font; mCtx.textAlign = "center"; mCtx.textBaseline = "middle";
+            mCtx.fillText(estado.valorActual, posX, posY);
+
+            const imgData = mCtx.getImageData(0, 0, mCanvas.width, mCanvas.height).data;
+            
+            // Recorremos la rejilla de la pantalla para marcar dónde hay letra dibujada exactamente
+            for (let y = 0; y < mCanvas.height; y += 15) {
+                for (let x = 0; x < mCanvas.width; x += 15) {
+                    const i = (y * mCanvas.width + x) * 4 + 3; // Canal Alpha (Opacidad)
+                    if (imgData[i] > 10) {
+                        estado.puntosMuestreo.push({ x: x, y: y, ok: false });
+                    }
+                }
+            }
+        }
+
+        function cambiarPauta(tipo, btn) {
+            estado.pauta = tipo;
+            document.querySelectorAll('.btn-pauta').forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo');
+            dibujarEscena();
+        }
+
+        // --- DETECCIÓN INTERACTIVA DE TRAZADO ---
+        cTrazo.addEventListener('pointerdown', (e) => { 
+            estado.dibujando = true; ctxT.beginPath(); const p = getPos(e); ctxT.moveTo(p.x, p.y); chequearTrazo(p.x, p.y); 
+        });
+        
+        cTrazo.addEventListener('pointermove', (e) => { 
+            if(!estado.dibujando) return; 
+            const p = getPos(e); ctxT.lineTo(p.x, p.y); 
+            ctxT.strokeStyle = '#2c3e50'; ctxT.lineWidth = 11; ctxT.lineCap = "round"; ctxT.lineJoin = "round";
+            ctxT.stroke(); chequearTrazo(p.x, p.y); 
+        });
+        
+        cTrazo.addEventListener('pointerup', () => estado.dibujando = false);
+        cTrazo.addEventListener('pointerleave', () => estado.dibujando = false);
+
+        function getPos(e) { 
+            const r = cTrazo.getBoundingClientRect(); 
+            return { x: e.clientX - r.left, y: e.clientY - r.top }; 
+        }
+
+        function chequearTrazo(x, y) {
+            if(estado.puntosMuestreo.length === 0) return;
+            estado.trazosTotales++;
+            
+            let dentroDeLaLetra = false;
+            const rangoCamino = 35; // Margen de tolerancia para el pulso del niño
+
+            estado.puntosMuestreo.forEach(p => {
+                const dist = Math.sqrt((x - p.x)**2 + (y - p.y)**2);
+                if(dist < rangoCamino) {
+                    p.ok = true;
+                    dentroDeLaLetra = true;
+                }
+            });
+
+            // Si el niño está pintando muy lejos de la letra gris, acumula puntos fuera
+            if (!dentroDeLaLetra) {
+                estado.trazosFuera++;
+            }
+        }
+
+        // --- ACCIÓN DEL BOTÓN: TERMINÉ ---
+        function comprobar() {
+            if(estado.trazosTotales === 0) return;
+
+            const completados = estado.puntosMuestreo.filter(p => p.ok).length;
+            const totalLetra = estado.puntosMuestreo.length;
+            
+            // Porcentajes de control
+            const cobertura = (completados / totalLetra) * 100;
+            const desvioMalo = (estado.trazosFuera / estado.trazosTotales) * 100;
+
+            const capa = document.getElementById('capaFeedback');
+            const msg = document.getElementById('msgFeedback');
+            capa.style.display = 'block';
+
+            // CONDICIONAL: Si completó más del 60% de la silueta gris y no hizo más de un 35% de rayas locas afuera
+            if (cobertura > 60 && desvioMalo < 35) {
+                msg.innerText = "¡Excelente! Lo has logrado 🚀🌟";
+                msg.style.borderColor = "var(--exito)";
+                msg.style.color = "var(--exito)";
+                setTimeout(() => { capa.style.display = 'none'; borrarLienzo(); }, 2500);
+            } else {
+                msg.innerText = "Lo sentimos, ¡continúa estudiando para lograrlo! 💪✏️";
+                msg.style.borderColor = "var(--error)";
+                msg.style.color = "var(--error)";
+                setTimeout(() => { capa.style.display = 'none'; }, 2500);
+            }
+        }
+
+        function borrarLienzo() { 
+            ctxT.clearRect(0, 0, cTrazo.width, cTrazo.height); 
+            dibujarEscena(); 
+        }
+        
+        window.addEventListener('resize', ajustarCanvas);
+    </script>
+</body>
+</html>
